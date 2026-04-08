@@ -1,1 +1,25 @@
 name: Generate Image with Gemini
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Image description'
+        required: true
+        default: 'A beautiful sunset'
+        type: string
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+    - env:
+        GEMINI_API_KEY: ${{ secrets.GEMINIAPIKEY }}
+        PROMPT: ${{ github.event.inputs.prompt }}
+      run: |
+        pip install requests
+        python3 -c "import requests,base64,os;r=requests.post('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent',headers={'x-goog-api-key':os.environ['GEMINI_API_KEY']},json={'contents':[{'parts':[{'text':f'Generate:'+os.environ['PROMPT']}]}],'generationConfig':{'responseModalities':['IMAGE','TEXT']}},timeout=120);p=r.json()['candidates'][0]['content']['parts'];open('i.png','wb').write(base64.b64decode([x for x in p if'inlineData'in x][0]['inlineData']['data']))"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: image
+        path: i.png
